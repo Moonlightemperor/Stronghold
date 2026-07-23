@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --color-matte-black: #050505;
+  --color-deep-graphite: #121214;
+  --color-bottle-green: #251805; /* Deep dark copper/bronze */
+  --color-emerald-highlight: #F59E0B; /* Vibrant Forged Gold/Amber */
+  --color-emerald-glow: #D97706; /* Glowing dark amber */
+  --color-titanium-silver: #A1A1AA;
+  --color-titanium-light: #F4F4F5;
+  --color-pure-white: #FFFFFF;
+
+  /* Theme-neutral aliases */
+  --color-accent-primary: #F59E0B;
+  --color-accent-glow: #D97706;
+  --color-accent-dark: #251805;
+
+  --font-sans: var(--font-inter), sans-serif;
+  --font-display: var(--font-outfit), sans-serif;
+}
+
+:root {
+  background-color: #050505;
+  color: #F3F4F6;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #050505;
+}
+
+/* Glassmorphism custom styling utilities */
+.glass-panel {
+  background: rgba(18, 18, 20, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.glass-panel-glow {
+  background: rgba(18, 18, 20, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(245, 158, 11, 0.15);
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.03);
+}
+
+/* Text glow utilities */
+.text-glow-green {
+  text-shadow: 0 0 15px rgba(10, 185, 129, 0.35);
+}
+
+.text-glow-titanium {
+  text-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+}
+
+/* Scrollbar customization */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050505;
+}
+::-webkit-scrollbar-thumb {
+  background: #1C1C1E;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #F59E0B;
+}
+
+/* Stats Ticker scrolling animation */
+.ticker-track {
+  display: inline-block;
+  animation: ticker-scroll 40s linear infinite;
+}
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+

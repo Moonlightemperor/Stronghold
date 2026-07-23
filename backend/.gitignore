@@ -1,0 +1,19 @@
+node_modules/
+dist/
+
+# Environment variables — never commit secrets
+.env
+.env.*
+!.env.example
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Prisma migration shadow DB
+prisma/migrations/
+
+# TypeScript build info
+*.tsbuildinfo
