@@ -18,13 +18,27 @@ if (!process.env.JWT_SECRET) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
+
 const PORT = process.env.PORT || 5000;
 
 // ── CORS ──────────────────────────────────────────────────────────────────────
-const allowedOrigin = process.env.ALLOWED_ORIGIN || 'http://localhost:3000';
+const rawOrigins = process.env.ALLOWED_ORIGIN || 'http://localhost:3000';
+const allowedOrigins = rawOrigins.split(',').map(o => o.trim().replace(/\/$/, ''));
+
 app.use(cors({
-  origin: allowedOrigin,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps, curl, or server-to-server)
+    if (!origin) return callback(null, true);
+
+    const cleanOrigin = origin.replace(/\/$/, '');
+    if (allowedOrigins.includes(cleanOrigin) || /\.vercel\.app$/.test(cleanOrigin) || cleanOrigin.startsWith('http://localhost:')) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS policy violation for origin: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(express.json({ limit: '10mb' }));
@@ -79,6 +93,6 @@ app.listen(PORT, () => {
   console.log(`===============================================`);
   console.log(`🛡️  STRONGHOLD Backend Engine active on port ${PORT}`);
   console.log(`🔗 Healthcheck available: http://localhost:${PORT}/health`);
-  console.log(`🌐 CORS origin: ${allowedOrigin}`);
+  console.log(`🌐 CORS origins: ${rawOrigins}`);
   console.log(`===============================================`);
 });
