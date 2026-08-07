@@ -1,5 +1,25 @@
-const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
-const API_BASE_URL = rawApiUrl.replace(/\/$/, "");
+const getBaseUrl = () => {
+  let url = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  url = url.trim().replace(/\/$/, "");
+  if (!url.endsWith("/api")) {
+    url += "/api";
+  }
+  return url;
+};
+
+const API_BASE_URL = getBaseUrl();
+
+async function parseJsonResponse(res: Response) {
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    return await res.json();
+  }
+  const text = await res.text();
+  if (res.status === 404) {
+    throw new Error(`API Endpoint not found (404). Please verify NEXT_PUBLIC_API_URL setting.`);
+  }
+  throw new Error(`Server returned HTML/Text error (${res.status} ${res.statusText}). Render backend may be waking up from cold sleep.`);
+}
 
 const getHeaders = () => {
   const headers: { [key: string]: string } = {
@@ -24,7 +44,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Signup failed");
     if (result.token) {
       localStorage.setItem("stronghold_token", result.token);
@@ -42,7 +62,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Login failed");
     if (result.token) {
       localStorage.setItem("stronghold_token", result.token);
@@ -68,7 +88,7 @@ export const api = {
     const res = await fetch(`${API_BASE_URL}/auth/profile`, {
       headers: getHeaders(),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to load profile");
     return result;
   },
@@ -84,7 +104,7 @@ export const api = {
     if (queryString) url += `?${queryString}`;
 
     const res = await fetch(url, { headers: getHeaders() });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to load exercises");
     return result;
   },
@@ -94,7 +114,7 @@ export const api = {
       `${API_BASE_URL}/exercises/${encodeURIComponent(idOrName)}`,
       { headers: getHeaders() }
     );
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok)
       throw new Error(result.error || "Failed to load exercise details");
     return result;
@@ -111,7 +131,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to generate program");
     return result;
   },
@@ -122,7 +142,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ message, history, currentProgram }),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to chat with program builder");
     return result;
   },
@@ -133,7 +153,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ program }),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to save custom program");
     return result;
   },
@@ -142,7 +162,7 @@ export const api = {
     const res = await fetch(`${API_BASE_URL}/programs`, {
       headers: getHeaders(),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to load programs");
     return result;
   },
@@ -151,7 +171,7 @@ export const api = {
     const res = await fetch(`${API_BASE_URL}/programs/${id}`, {
       headers: getHeaders(),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok)
       throw new Error(result.error || "Failed to load program details");
     return result;
@@ -162,7 +182,7 @@ export const api = {
     const res = await fetch(`${API_BASE_URL}/analytics`, {
       headers: getHeaders(),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to load analytics");
     return result;
   },
@@ -172,7 +192,7 @@ export const api = {
       `${API_BASE_URL}/analytics/workouts?page=${page}&limit=${limit}`,
       { headers: getHeaders() }
     );
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok) throw new Error(result.error || "Failed to load workouts");
     return result;
   },
@@ -183,7 +203,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
     if (!res.ok)
       throw new Error(result.error || "Failed to log workout session");
     return result;
@@ -196,7 +216,7 @@ export const api = {
       headers: getHeaders(),
       body: JSON.stringify({ message, image }),
     });
-    const result = await res.json();
+    const result = await parseJsonResponse(res);
 
     // 503 means Gemini failed but we still have an offline reply — not a hard error
     if (res.status === 503 && result.reply) {
