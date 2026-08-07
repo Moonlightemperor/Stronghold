@@ -19,6 +19,7 @@ import {
   Trophy
 } from "lucide-react";
 import { api } from "../utils/api";
+import ActiveWorkoutWidget from "./ActiveWorkoutWidget";
 
 export default function NavigationShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -247,6 +248,7 @@ export default function NavigationShell({ children }: { children: React.ReactNod
         <div className="flex-1 p-6 md:p-10 z-10">
           {children}
         </div>
+        <ActiveWorkoutWidget />
       </main>
     </div>
   );

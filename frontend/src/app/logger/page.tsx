@@ -26,6 +26,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import NavigationShell from "../../components/NavigationShell";
 import { api } from "../../utils/api";
 import ThreePlateCalculator from "../../components/ThreePlateCalculator";
+import { useActiveWorkout } from "../../context/ActiveWorkoutContext";
 
 // ── TYPES ──
 interface SetLog {
@@ -78,6 +79,8 @@ function LoggerContent() {
   const programId = searchParams.get("programId");
   const dayId = searchParams.get("dayId");
 
+  const { activeWorkout, startWorkout, updateWorkout, finishWorkout, discardWorkout } = useActiveWorkout();
+
   const [program, setProgram] = useState<any | null>(null);
   const [dayName, setDayName] = useState("Freestyle Session");
   const [exerciseLogs, setExerciseLogs] = useState<ExerciseLog[]>([]);
@@ -111,13 +114,23 @@ function LoggerContent() {
     estimatedPRs: [] as string[]
   });
 
-  // Fetch initial exercises & program day logs
+  // Fetch initial exercises & program day logs or restore active workout from context
   useEffect(() => {
     async function loadSession() {
       try {
         setLoading(true);
         const exercises = await api.getExercises();
         setAllExercises(exercises);
+
+        // Priority 1: Restore active session from global context if present
+        if (activeWorkout) {
+          setDayName(activeWorkout.dayName);
+          setExerciseLogs(activeWorkout.exerciseLogs);
+          setTimeLeft(activeWorkout.restTimeLeft);
+          setTimerDuration(activeWorkout.restTimerDuration);
+          setTimerRunning(activeWorkout.restTimerRunning);
+          return;
+        }
 
         if (programId && dayId) {
           const progData = await api.getProgram(programId);
@@ -150,11 +163,31 @@ function LoggerContent() {
               };
             });
             setExerciseLogs(initialLogs);
+
+            startWorkout({
+              programId,
+              dayId,
+              dayName: foundDay.name,
+              exerciseLogs: initialLogs,
+              restTimeLeft: 180,
+              restTimerDuration: 180,
+              restTimerRunning: false,
+            });
           }
         } else {
           // Default empty freestyle state
-          setDayName("Freestyle Training Session");
+          const dName = "Freestyle Training Session";
+          setDayName(dName);
           setExerciseLogs([]);
+          startWorkout({
+            programId: null,
+            dayId: null,
+            dayName: dName,
+            exerciseLogs: [],
+            restTimeLeft: 180,
+            restTimerDuration: 180,
+            restTimerRunning: false,
+          });
         }
       } catch (err: any) {
         setError(err.message || "Failed to initialize logging session.");
@@ -164,6 +197,19 @@ function LoggerContent() {
     }
     loadSession();
   }, [programId, dayId]);
+
+  // Sync state changes to global ActiveWorkoutContext
+  useEffect(() => {
+    if (!loading && (exerciseLogs.length > 0 || timerRunning)) {
+      updateWorkout({
+        dayName,
+        exerciseLogs,
+        restTimeLeft: timeLeft,
+        restTimerDuration: timerDuration,
+        restTimerRunning: timerRunning,
+      });
+    }
+  }, [exerciseLogs, timeLeft, timerDuration, timerRunning, dayName, loading]);
 
   // Handle rest timer tick
   useEffect(() => {
@@ -353,6 +399,7 @@ function LoggerContent() {
       });
       
       setWorkoutFinished(true);
+      finishWorkout();
     } catch (err: any) {
       setError(err.message || "Failed to finalize workout session.");
     } finally {
@@ -732,6 +779,7 @@ function LoggerContent() {
             <button
               onClick={() => {
                 if (confirm("Are you sure you want to discard this workout session? All logged sets will be lost.")) {
+                  discardWorkout();
                   router.push("/dashboard");
                 }
               }}

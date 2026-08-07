@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import "./globals.css";
+import { ActiveWorkoutProvider } from "../context/ActiveWorkoutContext";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -25,7 +26,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable} dark scroll-smooth`}>
       <body className="bg-[#050505] text-[#F3F4F6] font-sans antialiased selection:bg-emerald-highlight selection:text-matte-black min-h-screen flex flex-col">
-        {children}
+        <ActiveWorkoutProvider>
+          {children}
+        </ActiveWorkoutProvider>
       </body>
     </html>
   );
