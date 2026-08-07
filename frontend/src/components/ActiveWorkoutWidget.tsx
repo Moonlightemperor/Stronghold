@@ -54,7 +54,7 @@ export default function ActiveWorkoutWidget() {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 80, opacity: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 25 }}
-        className="fixed bottom-6 right-6 left-6 md:left-auto md:w-[450px] z-50 pointer-events-auto"
+        className="fixed bottom-4 left-4 right-4 sm:bottom-6 sm:right-6 sm:left-auto sm:w-[450px] z-50 pointer-events-auto"
       >
         <div 
           onClick={handleResume}
