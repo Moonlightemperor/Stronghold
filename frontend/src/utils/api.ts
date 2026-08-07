@@ -67,6 +67,7 @@ export const api = {
     if (result.token) {
       localStorage.setItem("stronghold_token", result.token);
       localStorage.setItem("stronghold_user", JSON.stringify(result.user));
+      localStorage.removeItem("stronghold_active_workout");
       if (typeof document !== "undefined") {
         document.cookie = "stronghold_session=true; path=/; max-age=604800; SameSite=Lax";
       }
@@ -78,6 +79,7 @@ export const api = {
     if (typeof window !== "undefined") {
       localStorage.removeItem("stronghold_token");
       localStorage.removeItem("stronghold_user");
+      localStorage.removeItem("stronghold_active_workout");
       if (typeof document !== "undefined") {
         document.cookie = "stronghold_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       }

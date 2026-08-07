@@ -19,6 +19,7 @@ export interface ExerciseLog {
 }
 
 export interface ActiveWorkoutState {
+  userId?: string | null;
   programId: string | null;
   dayId: string | null;
   dayName: string;
@@ -49,13 +50,35 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   const sessionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const restIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load active workout from localStorage on initial mount
+  // Helper to retrieve current logged in user ID
+  const getCurrentUserId = () => {
+    try {
+      const userStr = localStorage.getItem("stronghold_user");
+      if (userStr) {
+        const u = JSON.parse(userStr);
+        return u?.id || null;
+      }
+    } catch {}
+    return null;
+  };
+
+  // Load active workout from localStorage on initial mount, validating user ownership
   useEffect(() => {
     try {
+      const currentUserId = getCurrentUserId();
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (saved) {
+      if (saved && currentUserId) {
         const parsed = JSON.parse(saved);
-        setActiveWorkout(parsed);
+        // Only load if workout belongs to the active user
+        if (!parsed.userId || parsed.userId === currentUserId) {
+          setActiveWorkout(parsed);
+        } else {
+          localStorage.removeItem(LOCAL_STORAGE_KEY);
+          setActiveWorkout(null);
+        }
+      } else if (!currentUserId) {
+        localStorage.removeItem(LOCAL_STORAGE_KEY);
+        setActiveWorkout(null);
       }
     } catch {
       // Ignore storage parse errors
@@ -119,7 +142,9 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   }, [activeWorkout?.restTimerRunning, activeWorkout?.restTimeLeft]);
 
   const startWorkout = (data: Partial<ActiveWorkoutState>) => {
+    const currentUserId = getCurrentUserId();
     const newState: ActiveWorkoutState = {
+      userId: data.userId || currentUserId,
       programId: data.programId || null,
       dayId: data.dayId || null,
       dayName: data.dayName || "Freestyle Training Session",
@@ -133,9 +158,11 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
   };
 
   const updateWorkout = (data: Partial<ActiveWorkoutState>) => {
+    const currentUserId = getCurrentUserId();
     setActiveWorkout((prev) => {
       if (!prev) {
         return {
+          userId: data.userId || currentUserId,
           programId: data.programId || null,
           dayId: data.dayId || null,
           dayName: data.dayName || "Freestyle Training Session",
@@ -146,7 +173,7 @@ export function ActiveWorkoutProvider({ children }: { children: React.ReactNode 
           restTimerRunning: data.restTimerRunning || false,
         };
       }
-      return { ...prev, ...data };
+      return { ...prev, ...data, userId: prev.userId || currentUserId };
     });
   };
 
